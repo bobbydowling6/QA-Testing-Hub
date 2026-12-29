@@ -1,5 +1,9 @@
 # Testing Architecture 
 
+<<<<<<< HEAD
+=======
+# Architecture Tree
+>>>>>>> d6a6539 (feat: Implement user authentication and authorization)
 qa-testing-hub/
 ├── .env.example
 ├── .gitignore
@@ -25,4 +29,8 @@ qa-testing-hub/
 └── desktop/
     ├── package.json
     ├── main.js
+<<<<<<< HEAD
     └── preload.js
+=======
+    └── preload.js
+>>>>>>> d6a6539 (feat: Implement user authentication and authorization)
