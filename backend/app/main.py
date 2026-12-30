@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from .db import close_pool, get_db, init_pool
 from .infosec_seed import seed_infosec_templates
+from .routers_auth import router as auth_router
 from .routers_core import router as core_router
 from .routers_features import router as features_router
 
@@ -41,6 +42,7 @@ def health():
     return {"status": "ok", "service": "qa-testing-hub"}
 
 
+app.include_router(auth_router)
 app.include_router(core_router)
 app.include_router(features_router)
 

@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta, timezone
+import base64
+import hashlib
 import hmac
+import json
 import bcrypt
-import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from .config import settings
@@ -27,16 +29,60 @@ def invite_code_matches(provided: str) -> bool:
     return hmac.compare_digest(provided, settings.admin_invite_code)
 
 
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _b64url_decode(data: str) -> bytes:
+    pad = "=" * (-len(data) % 4)
+    return base64.urlsafe_b64decode(data + pad)
+
+
 def create_access_token(user_id: int, email: str, role: str) -> str:
+    if settings.jwt_algorithm != "HS256":
+        raise RuntimeError("Only HS256 access tokens are supported")
     now = datetime.now(timezone.utc)
+    header = {"alg": "HS256", "typ": "JWT"}
     payload = {
         "sub": str(user_id),
         "email": email,
         "role": role,
-        "iat": now,
-        "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=settings.jwt_expire_minutes)).timestamp()),
     }
-    return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+    signing_input = (
+        _b64url(json.dumps(header, separators=(",", ":")).encode())
+        + "."
+        + _b64url(json.dumps(payload, separators=(",", ":")).encode())
+    )
+    signature = hmac.new(
+        settings.jwt_secret_key.encode("utf-8"),
+        signing_input.encode("ascii"),
+        hashlib.sha256,
+    ).digest()
+    return signing_input + "." + _b64url(signature)
+
+
+def decode_access_token(token: str) -> dict:
+    try:
+        header_b64, payload_b64, signature_b64 = token.split(".")
+        signing_input = f"{header_b64}.{payload_b64}"
+        expected = hmac.new(
+            settings.jwt_secret_key.encode("utf-8"),
+            signing_input.encode("ascii"),
+            hashlib.sha256,
+        ).digest()
+        if not hmac.compare_digest(_b64url_decode(signature_b64), expected):
+            raise ValueError("bad signature")
+        header = json.loads(_b64url_decode(header_b64))
+        if header.get("alg") != "HS256":
+            raise ValueError("unexpected alg")
+        payload = json.loads(_b64url_decode(payload_b64))
+        if int(payload["exp"]) < int(datetime.now(timezone.utc).timestamp()):
+            raise ValueError("expired")
+        return payload
+    except (ValueError, KeyError, json.JSONDecodeError, UnicodeError) as exc:
+        raise ValueError("invalid token") from exc
 
 
 def get_current_user(
@@ -45,13 +91,9 @@ def get_current_user(
     if not creds:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token")
     try:
-        payload = jwt.decode(
-            creds.credentials,
-            settings.jwt_secret_key,
-            algorithms=[settings.jwt_algorithm],
-        )
+        payload = decode_access_token(creds.credentials)
         user_id = int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
+    except (KeyError, ValueError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
 
     with get_db() as conn, conn.cursor() as cur:
