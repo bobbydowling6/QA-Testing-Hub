@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QA Testing Hub — Release Readiness Platform</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth Screen -->
+  <div id="auth-screen" class="auth-wrap">
+    <div class="auth-card">
+      <h1>QA Testing Hub</h1>
+      <p class="muted">Local-first QA, Load Testing, InfoSec & Release Readiness</p>
+      <div class="tab-row">
+        <button id="tab-login" class="tab active">Sign In</button>
+        <button id="tab-register" class="tab">Register</button>
+      </div>
+      <form id="login-form">
+        <label>Email <input name="email" type="email" required /></label>
+        <label>Password <input name="password" type="password" required /></label>
+        <button class="btn primary full">Sign In</button>
+      </form>
+      <form id="register-form" class="hidden">
+        <label>Full Name <input name="full_name" required /></label>
+        <label>Email <input name="email" type="email" required /></label>
+        <label>Password (min 8 chars) <input name="password" type="password" minlength="8" maxlength="72" required /></label>
+        <label>Role
+          <select name="role" id="reg-role">
+            <option value="user">Regular User</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+        <label id="invite-wrap" class="hidden">Admin Invite Code (only after 1st admin)
+          <input name="admin_invite_code" type="password" />
+        </label>
+        <button class="btn primary full">Create Account</button>
+      </form>
+      <p id="auth-error" class="error-text"></p>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">QA Testing Hub</div>
+      <select id="project-select" title="Active project"></select>
+      <button id="new-project-btn" class="btn small full">+ New Project</button>
+      <nav id="nav">
+        <button data-view="readiness" class="active">Release Readiness</button>
+        <button data-view="suites">Suites & Runs</button>
+        <button data-view="ai">AI Test Cases</button>
+        <button data-view="load">Load Testing</button>
+        <button data-view="pst">PST (Prod Issues)</button>
+        <button data-view="automation">Automation</button>
+        <button data-view="infosec">InfoSec (37 Checks)</button>
+        <button data-view="projects">Projects & Settings</button>
+        <button data-view="admin" id="nav-admin" class="hidden">Admin Users</button>
+      </nav>
+      <div class="user-box">
+        <div id="user-label"></div>
+        <button id="logout-btn" class="btn small full">Sign Out</button>
+      </div>
+    </aside>
+    <main class="content">
+      <div id="toast" class="toast hidden"></div>
+      <div id="view-root"></div>
+    </main>
+  </div>
+
+  <!-- Generic Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title"></h3>
+        <button id="modal-close" class="btn small">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
